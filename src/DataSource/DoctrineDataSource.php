@@ -7,6 +7,7 @@ namespace FreezyBee\DataGridBundle\DataSource;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use FreezyBee\DataGridBundle\Column\Column;
+use FreezyBee\DataGridBundle\Doctrine\Func\TextCast;
 use FreezyBee\DataGridBundle\Filter\DateRangeFilter;
 use FreezyBee\DataGridBundle\Filter\SelectEntityFilter;
 use FreezyBee\DataGridBundle\Filter\SelectFilter;
@@ -121,7 +122,8 @@ class DoctrineDataSource implements DataSourceInterface
         } else {
             $whereQuery = [];
             foreach ($column->getFilterColumnNames() as $filterColumnName) {
-                $whereQuery[] = "{$this->resolveColumnPath($filterColumnName)} LIKE ?$this->paramCounter";
+                $columnPath = $this->resolveColumnPath($filterColumnName);
+                $whereQuery[] = TextCast::NAME . "($columnPath) LIKE ?$this->paramCounter";
             }
 
             $this->queryBuilder

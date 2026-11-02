@@ -7,6 +7,7 @@ namespace FreezyBee\DataGridBundle;
 use FreezyBee\DataGridBundle\Controller\DataGridAjaxController;
 use FreezyBee\DataGridBundle\Controller\DataGridExportController;
 use FreezyBee\DataGridBundle\DependencyInjection\Compiler\GridTypePass;
+use FreezyBee\DataGridBundle\Doctrine\Func\TextCast;
 use FreezyBee\DataGridBundle\Export\ChainExporter;
 use FreezyBee\DataGridBundle\Export\DataGridExporterInterface;
 use FreezyBee\DataGridBundle\Twig\DataGridExtension;
@@ -26,6 +27,23 @@ final class FreezyBeeDataGridBundle extends AbstractBundle
     {
         parent::build($container);
         $container->addCompilerPass(new GridTypePass());
+    }
+
+    public function prependExtension(ContainerConfigurator $configurator, ContainerBuilder $container): void
+    {
+        /** @var array<string, class-string> $bundles */
+        $bundles = $container->getParameter('kernel.bundles');
+        if (isset($bundles['DoctrineBundle'])) {
+            $configurator->extension('doctrine', [
+                'orm' => [
+                    'dql' => [
+                        'string_functions' => [
+                            TextCast::NAME => TextCast::class,
+                        ],
+                    ],
+                ],
+            ], true);
+        }
     }
 
     /**
