@@ -67,10 +67,9 @@ class DataGridExtension extends AbstractExtension
      * @param Environment $engine
      * @param Filter|null $filter
      * @param string $name
-     * @param int $index
      * @return string
      */
-    public function renderFilter(Environment $engine, ?Filter $filter, string $name, int $index): string
+    public function renderFilter(Environment $engine, ?Filter $filter, string $name): string
     {
         switch (true) {
             case $filter instanceof SelectEntityFilter:
@@ -106,23 +105,20 @@ class DataGridExtension extends AbstractExtension
                     $items = array_flip($items);
                 }
 
-                return self::renderHtmlSelect($engine, $items, $name, $index);
+                return self::renderHtmlSelect($engine, $items, $name);
             case $filter instanceof SelectFilter:
-                return self::renderHtmlSelect($engine, $filter->getOptions(), $name, $index);
+                return self::renderHtmlSelect($engine, $filter->getOptions(), $name);
             case $filter instanceof DateRangeFilter:
                 return $engine->render('@FreezyBeeDataGrid/filter/date_range_picker.html.twig', [
                     'name' => $name,
-                    'index' => $index
                 ]);
             case $filter instanceof NumberRangeFilter:
                 return $engine->render('@FreezyBeeDataGrid/filter/number_range_picker.html.twig', [
                     'name' => $name,
-                    'index' => $index
                 ]);
             default:
                 return $engine->render('@FreezyBeeDataGrid/filter/text.html.twig', [
                     'name' => $name,
-                    'index' => $index
                 ]);
         }
     }
@@ -148,15 +144,13 @@ class DataGridExtension extends AbstractExtension
      * @param Environment $engine
      * @param mixed[] $options
      * @param string $name
-     * @param int $index
      * @return string
      */
-    private static function renderHtmlSelect(Environment $engine, array $options, string $name, int $index): string
+    private static function renderHtmlSelect(Environment $engine, array $options, string $name): string
     {
         return $engine->render('@FreezyBeeDataGrid/filter/select.html.twig', [
             'options' => $options,
             'name' => $name,
-            'index' => $index
         ]);
     }
 }

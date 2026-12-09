@@ -42,6 +42,9 @@ class DataGridBuilder
     /** @var int */
     private $defaultPerPage = 10;
 
+    /** @var int */
+    private $maxPerPage = 100;
+
     /** @var array<string, string> - name => label */
     private $allowExport = [];
 
@@ -150,6 +153,15 @@ class DataGridBuilder
     }
 
     /**
+     * Upper limit of the "perPage" query parameter (the default page size is always allowed)
+     */
+    public function setMaxPerPage(int $maxPerPage): self
+    {
+        $this->maxPerPage = $maxPerPage;
+        return $this;
+    }
+
+    /**
      * @param array<string, string> $allowExport - name => label
      * @return DataGridBuilder
      */
@@ -169,6 +181,14 @@ class DataGridBuilder
             throw new DataGridException('Please call ' . self::class . '::setDataSource()');
         }
 
+        $names = [$this->actionColumn->getName() => true];
+        foreach ($this->columns as $column) {
+            if (isset($names[$column->getName()])) {
+                throw new DataGridException("Column name '{$column->getName()}' is reserved or used more than once");
+            }
+            $names[$column->getName()] = true;
+        }
+
         return new DataGridConfig(
             $this->dataSource,
             $this->columns,
@@ -176,7 +196,8 @@ class DataGridBuilder
             $this->customExportCallback,
             $this->defaultSortColumnName,
             $this->defaultSortColumnDirection,
-            $this->defaultPerPage,
+            max($this->defaultPerPage, 1),
+            max($this->maxPerPage, $this->defaultPerPage, 1),
             $this->allowExport
         );
     }

@@ -53,6 +53,8 @@ class BeeGridType implements DataGridTypeInterface
 
         $builder->addText('d', 'D')
             ->setAllowRender(false)
+            ->setFilterable()
+            ->setSortable()
             ->setAllowExport(['csv']);
 
         $builder->setAllowExport(['csv' => 'Export CSV']);

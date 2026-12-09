@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FreezyBee\DataGridBundle;
 
-use FreezyBee\DataGridBundle\Controller\DataGridAjaxController;
+use FreezyBee\DataGridBundle\Controller\DataGridDataController;
 use FreezyBee\DataGridBundle\Controller\DataGridExportController;
 use FreezyBee\DataGridBundle\DependencyInjection\Compiler\GridTypePass;
 use FreezyBee\DataGridBundle\Doctrine\Func\TextCast;
@@ -62,7 +62,7 @@ final class FreezyBeeDataGridBundle extends AbstractBundle
 
         $services->set(DataGridExtension::class);
 
-        $services->set(DataGridAjaxController::class)
+        $services->set(DataGridDataController::class)
             ->public();
 
         $services->set(DataGridExportController::class)

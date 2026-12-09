@@ -1,4 +1,4 @@
-<select class="custom-select form-control" name="{{ name }}" data-index="{{ index }}">
+<select class="custom-select form-control" name="{{ name }}">
     <option value="">{{ 'filter.select.all'|trans([], 'datagrid') }}</option>
     {% for label,value in options %}
         <option value="{{ value }}">{{ label|trans }}</option>

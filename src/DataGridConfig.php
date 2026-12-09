@@ -37,6 +37,9 @@ class DataGridConfig
     /** @var int */
     private $defaultPerPage;
 
+    /** @var int */
+    private $maxPerPage;
+
     /** @var array<string, string> */
     private $allowExport;
 
@@ -48,6 +51,7 @@ class DataGridConfig
      * @param string|null $defaultSortColumnName
      * @param string|null $defaultSortColumnDirection
      * @param int $defaultPerPage
+     * @param int $maxPerPage
      * @param array<string, string> $allowExport
      */
     public function __construct(
@@ -58,6 +62,7 @@ class DataGridConfig
         ?string $defaultSortColumnName,
         ?string $defaultSortColumnDirection,
         int $defaultPerPage,
+        int $maxPerPage,
         array $allowExport
     ) {
         $this->dataSource = $dataSource;
@@ -67,6 +72,7 @@ class DataGridConfig
         $this->defaultSortColumnName = $defaultSortColumnName;
         $this->defaultSortColumnDirection = $defaultSortColumnDirection;
         $this->defaultPerPage = $defaultPerPage;
+        $this->maxPerPage = $maxPerPage;
         $this->allowExport = $allowExport;
     }
 
@@ -134,6 +140,11 @@ class DataGridConfig
     public function getDefaultPerPage(): int
     {
         return $this->defaultPerPage;
+    }
+
+    public function getMaxPerPage(): int
+    {
+        return $this->maxPerPage;
     }
 
     /**

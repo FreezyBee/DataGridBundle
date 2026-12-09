@@ -1,0 +1,4 @@
+.js-datagrid th[data-orderable="true"] { cursor: pointer; user-select: none; }
+.js-datagrid th[aria-sort="ascending"]::after { content: " \25B2"; }
+.js-datagrid th[aria-sort="descending"]::after { content: " \25BC"; }
+.js-datagrid.is-loading tbody { opacity: .5; }

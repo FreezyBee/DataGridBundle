@@ -3,14 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <title>DataGrid</title>
-    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.2.1/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.datatables.net/v/bs4/dt-1.10.18/datatables.min.css" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" rel="stylesheet"/>
 </head>
-<body>
-{{ datagrid(grid) }}
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
-<script src="https://cdn.datatables.net/v/bs4/dt-1.10.18/datatables.min.js"></script>
+<body class="container py-4">
+{# flatpickr is optional, it is used only by the date range filter #}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+{{ datagrid(grid) }}
 </body>
 </html>

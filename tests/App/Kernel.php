@@ -43,7 +43,7 @@ class Kernel extends \Symfony\Component\HttpKernel\Kernel
     protected function configureRoutes(RoutingConfigurator $routes): void
     {
         $routes->import(__DIR__ . '/../../config/routes.php');
-        $routes->add('/', AppController::class . '::index');
+        $routes->add('index', '/')->controller([AppController::class, 'index']);
     }
 
     /**
@@ -73,8 +73,18 @@ class Kernel extends \Symfony\Component\HttpKernel\Kernel
         ]);
 
         $container->extension('doctrine', [
-            'dbal' => [],
-            'orm' => [],
+            'dbal' => [
+                'url' => 'sqlite:///:memory:',
+            ],
+            'orm' => [
+                'mappings' => [
+                    'Tests' => [
+                        'type' => 'attribute',
+                        'dir' => __DIR__ . '/Entity',
+                        'prefix' => 'FreezyBee\\DataGridBundle\\Tests\\App\\Entity',
+                    ],
+                ],
+            ],
         ]);
     }
 }

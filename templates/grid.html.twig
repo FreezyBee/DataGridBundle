@@ -1,113 +1,67 @@
 {% trans_default_domain 'datagrid' %}
-<table class="table js-datagrid-table" data-datagrid="{{ name }}">
-    <thead>
-    <tr>
-        {% for column in columns %}
-            <td>
-                {% if column.filterable %}
-                    {{ datagrid_filter(column.filter, column.name, loop.index0) }}
-                {% endif %}
-            </td>
-        {% endfor %}
-        {% if actionColumn.hasActions() %}
-            <td></td>
-        {% endif %}
-    </tr>
-    <tr>
-        {% for column in columns %}
-            <th data-name="{{ column.name }}" data-orderable="{{ column.sortable ? 'true' : 'false' }}">
-                {{ column.label }}
-            </th>
-        {% endfor %}
-        {% if actionColumn.hasActions() %}
-            <th data-orderable="false"></th>
-        {% endif %}
-    </tr>
-    </thead>
-</table>
-
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const table = $('.js-datagrid-table[data-datagrid="{{ name }}"]').DataTable({
-            processing: true,
-            serverSide: true,
-            pageLength: {{ default.perPage }},
-            order: [[{{ default.sortIndex }}, '{{ default.sortDir }}']],
-            ajax: '{{ path('datagrid_ajax', {name: name}) }}',
-            language: {
-                emptyTable: '{{ 'grid.emptyTable'|trans }}',
-                info: '{{ 'grid.info'|trans }}',
-                infoEmpty: '{{ 'grid.infoEmpty'|trans }}',
-                infoFiltered: '{{ 'grid.infoFiltered'|trans }}',
-                lengthMenu: '{{ 'grid.lengthMenu'|trans }}',
-                loadingRecords: '{{ 'grid.loadingRecords'|trans }}',
-                processing: '{{ 'grid.processing'|trans }}',
-                search: '{{ 'grid.search'|trans }}',
-                zeroRecords: '{{ 'grid.zeroRecords'|trans }}',
-                paginate: {
-                    first: '{{ 'grid.paginate.first'|trans }}',
-                    last: '{{ 'grid.paginate.last'|trans }}',
-                    next: '{{ 'grid.paginate.next'|trans }}',
-                    previous: '{{ 'grid.paginate.previous'|trans }}'
-                },
-                aria: {
-                    sortAscending: '{{ 'grid.aria.sortAscending'|trans }}',
-                    sortDescending: '{{ 'grid.aria.sortDescending'|trans }}'
-                }
-            }
-        });
-
-        const container = $(table.table().container());
-
-        let timeout = null;
-
-        container.on('keyup', 'thead input', function () {
-            const self = $(this);
-            clearTimeout(timeout);
-            timeout = setTimeout(function () {
-                table
-                    .column(self.data('index'))
-                    .search(self.val())
-                    .draw();
-            }, 200);
-        });
-
-        container.on('change', 'thead select', function () {
-            const self = $(this);
-            table
-                .column(self.data('index'))
-                .search(self.val())
-                .draw();
-        });
-
-        container.find('thead .js-datagrid-flatpickr').each(function () {
-            const self = $(this);
-            flatpickr(this, {
-                dateFormat: 'd.m.Y',
-                locale: 'cs',
-                onChange: function (selectedDates) {
-                    if (selectedDates.length === 2) {
-                        table
-                            .column(self.data('index'))
-                            .search(self.val())
-                            .draw();
-                    }
-                }
-            });
-        });
-
-        const filterHeader = container.find('div:first');
-        const cnt = $('<div>', {class: 'col-md-auto'});
-
-        {% for format, label in allowExport %}
-            const exportBtn{{ format }} = $('<a href="#">{{ label }}</a>').on('click', function (e) {
-                e.preventDefault();
-                window.open('{{ path('datagrid_export', {name: name, format: format}) }}?' + $.param(table.ajax.params()), '_blank');
-            });
-            cnt.append(exportBtn{{ format }});
-            cnt.append('&nbsp;&nbsp;');
-        {% endfor %}
-
-        filterHeader.append(cnt);
-    });
-</script>
+{% set config = {
+    url: path('datagrid_data', {name: name}),
+    perPage: default.perPage,
+    maxPerPage: default.maxPerPage,
+    locale: app.request.locale|default(''),
+    sort: default.sort,
+    translations: {
+        emptyTable: 'grid.emptyTable'|trans,
+        error: 'grid.error'|trans,
+        info: 'grid.info'|trans,
+        infoEmpty: 'grid.infoEmpty'|trans,
+        infoFiltered: 'grid.infoFiltered'|trans,
+        lengthMenu: 'grid.lengthMenu'|trans,
+        zeroRecords: 'grid.zeroRecords'|trans,
+        next: 'grid.paginate.next'|trans,
+        previous: 'grid.paginate.previous'|trans,
+    },
+} %}
+<div class="js-datagrid" data-datagrid="{{ name }}" data-config="{{ config|json_encode }}">
+    <div class="row mb-2 align-items-center">
+        <div class="col-md-auto js-datagrid-length"></div>
+        <div class="col-md-auto">
+            {% for format, label in allowExport %}
+                {% set exportUrl = path('datagrid_export', {name: name, format: format}) %}
+                <a href="{{ exportUrl }}" data-url="{{ exportUrl }}" target="_blank"
+                   class="js-datagrid-export me-2 mr-2">{{ label }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    <table class="table">
+        <thead>
+        <tr>
+            {% for column in columns %}
+                <td>
+                    {% if column.filterable %}
+                        {{ datagrid_filter(column.filter, column.name) }}
+                    {% endif %}
+                </td>
+            {% endfor %}
+            {% if actionColumn.hasActions() %}
+                <td></td>
+            {% endif %}
+        </tr>
+        <tr>
+            {% for column in columns %}
+                <th data-name="{{ column.name }}" data-orderable="{{ column.sortable ? 'true' : 'false' }}"
+                    {%- if column.sortable %} tabindex="0"{% endif %}>
+                    {{ column.label }}
+                </th>
+            {% endfor %}
+            {% if actionColumn.hasActions() %}
+                <th data-name="{{ actionColumn.name }}" data-orderable="false"></th>
+            {% endif %}
+        </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+    <div class="row align-items-center">
+        <div class="col-md js-datagrid-info"></div>
+        <div class="col-md-auto">
+            <ul class="pagination mb-0 js-datagrid-pagination"></ul>
+        </div>
+    </div>
+</div>
+<link rel="stylesheet" href="{{ asset('bundles/freezybeedatagrid/datagrid.css') }}">
+<script src="{{ asset('bundles/freezybeedatagrid/datagrid.js') }}" defer></script>

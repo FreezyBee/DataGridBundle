@@ -9,6 +9,7 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
 use FreezyBee\DataGridBundle\Column\Column;
 use FreezyBee\DataGridBundle\Doctrine\Func\TextCast;
 use FreezyBee\DataGridBundle\Filter\DateRangeFilter;
+use FreezyBee\DataGridBundle\Filter\NumberRangeFilter;
 use FreezyBee\DataGridBundle\Filter\SelectEntityFilter;
 use FreezyBee\DataGridBundle\Filter\SelectFilter;
 use FreezyBee\DataGridBundle\Utils\DataGridMagicHelper;
@@ -118,17 +119,29 @@ class DoctrineDataSource implements DataSourceInterface
                     ->andWhere("$whereName >= ?$fromParam AND $whereName <= ?$toParam")
                     ->setParameter($fromParam, $from)
                     ->setParameter($toParam, $to);
+            } elseif ($filter instanceof NumberRangeFilter) {
+                [$from, $to] = StringParserHelper::parseStringToNumberArray($value);
+                $whereName = $this->resolveColumnPath($column->getFilterColumnNames()[0]);
+
+                $fromParam = $this->paramCounter++;
+                $toParam = $this->paramCounter++;
+
+                $this->queryBuilder
+                    ->andWhere("$whereName >= ?$fromParam AND $whereName <= ?$toParam")
+                    ->setParameter($fromParam, $from)
+                    ->setParameter($toParam, $to);
             }
         } else {
             $whereQuery = [];
             foreach ($column->getFilterColumnNames() as $filterColumnName) {
                 $columnPath = $this->resolveColumnPath($filterColumnName);
-                $whereQuery[] = TextCast::NAME . "($columnPath) LIKE ?$this->paramCounter";
+                $whereQuery[] = TextCast::NAME . "($columnPath) LIKE ?$this->paramCounter ESCAPE '!'";
             }
 
             $this->queryBuilder
                 ->andWhere(implode(' OR ', $whereQuery))
-                ->setParameter($this->paramCounter++, "%$value%");
+                // % and _ typed by the user are plain characters, not wildcards
+                ->setParameter($this->paramCounter++, '%' . self::escapeLike((string) $value) . '%');
         }
     }
 
@@ -147,11 +160,37 @@ class DoctrineDataSource implements DataSourceInterface
      */
     public function getData(): array
     {
+        $queryBuilder = $this->withPrimaryKeySort();
+
         if ($this->usePaginator) {
-            return iterator_to_array(new Paginator($this->queryBuilder));
+            return iterator_to_array(new Paginator($queryBuilder));
         }
 
-        return $this->queryBuilder->getQuery()->getResult();
+        return $queryBuilder->getQuery()->getResult();
+    }
+
+    /**
+     * The primary key is the last ORDER BY, so rows with equal values of the sorted column
+     * (and grids without any sort) keep a stable order between pages.
+     */
+    private function withPrimaryKeySort(): QueryBuilder
+    {
+        $queryBuilder = clone $this->queryBuilder;
+        $path = "$this->rootAlias.$this->primaryKey";
+        $metadata = $queryBuilder->getEntityManager()->getClassMetadata($queryBuilder->getRootEntities()[0]);
+
+        if ($metadata->hasAssociation($this->primaryKey)) {
+            // Paginator cannot build its limit subquery with an association in ORDER BY
+            $queryBuilder->addSelect("IDENTITY($path) AS HIDDEN datagrid_primary_key");
+            $path = 'datagrid_primary_key';
+        }
+
+        return $queryBuilder->addOrderBy($path, 'ASC');
+    }
+
+    private static function escapeLike(string $value): string
+    {
+        return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value);
     }
 
     /**
