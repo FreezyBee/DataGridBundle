@@ -93,7 +93,7 @@ class SmokeTest extends WebTestCase
     public function testDataInvalidQuery(array $query): void
     {
         $client = self::createClient();
-        $client->request('GET', '/datagrid/data/' . BeeGridType::NAME, $query);
+        $client->request('GET', '/datagrid/' . BeeGridType::NAME, $query);
         self::assertResponseStatusCodeSame(400);
     }
 
@@ -133,7 +133,7 @@ class SmokeTest extends WebTestCase
 
         $config = json_decode((string) $crawler->filter('.js-datagrid')->attr('data-config'), true);
         self::assertIsArray($config);
-        self::assertSame('/datagrid/data/' . BeeGridType::NAME, $config['url']);
+        self::assertSame('/datagrid/' . BeeGridType::NAME, $config['url']);
         self::assertSame(10, $config['perPage']);
         self::assertSame(100, $config['maxPerPage']);
         self::assertSame('en', $config['locale']);
@@ -153,7 +153,7 @@ class SmokeTest extends WebTestCase
         self::assertSame(['a', 'b', 'c'], $crawler->filter('thead th')->extract(['data-name']));
         self::assertSame(['a', 'b', 'c'], $crawler->filter('thead input')->extract(['name']));
         self::assertSame(
-            '/datagrid/export/' . BeeGridType::NAME . '.csv',
+            '/datagrid/' . BeeGridType::NAME . '.csv',
             $crawler->filter('.js-datagrid-export')->attr('href')
         );
     }
@@ -161,7 +161,7 @@ class SmokeTest extends WebTestCase
     public function testExport(): void
     {
         $client = self::createClient();
-        $client->request('GET', '/datagrid/export/' . BeeGridType::NAME . '.csv');
+        $client->request('GET', '/datagrid/' . BeeGridType::NAME . '.csv');
 
         $expected = "A;B;D\n";
         $expected .= "name9;1.3.2019;Yes\n";
@@ -180,7 +180,7 @@ class SmokeTest extends WebTestCase
     public function testExportWithSortAndFilter(): void
     {
         $client = self::createClient();
-        $client->request('GET', '/datagrid/export/' . BeeGridType::NAME . '.csv', [
+        $client->request('GET', '/datagrid/' . BeeGridType::NAME . '.csv', [
             'f' => [['name' => 'c', 'value' => '1 - 10']],
             's' => ['name' => 'a', 'dir' => 'asc'],
         ]);
@@ -198,7 +198,7 @@ class SmokeTest extends WebTestCase
     {
         self::ensureKernelShutdown();
         $client = self::createClient();
-        $client->request('GET', '/datagrid/data/' . BeeGridType::NAME, $query);
+        $client->request('GET', '/datagrid/' . BeeGridType::NAME, $query);
         self::assertResponseIsSuccessful();
 
         $data = json_decode((string) $client->getResponse()->getContent(), true);

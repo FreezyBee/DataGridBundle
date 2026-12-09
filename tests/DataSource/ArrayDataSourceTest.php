@@ -23,15 +23,25 @@ class ArrayDataSourceTest extends TestCase
         self::assertSame(['c'], $this->filter($column, '0'));
     }
 
+    public function testTextFilterIgnoresCaseAndAccents(): void
+    {
+        $column = new TextColumn('label', 'Label')->setFilterable();
+
+        self::assertSame(['a'], $this->filter($column, 'sarka'));
+        self::assertSame(['a'], $this->filter($column, 'ŠÁRKA'));
+        self::assertSame(['b'], $this->filter($column, 'Zlutoucky'));
+        self::assertSame([], $this->filter($column, 'x'));
+    }
+
     /**
      * @return string[]
      */
     private function filter(Column $column, string $value): array
     {
         $dataSource = new ArrayDataSource(static fn () => [
-            ['name' => 'a', 'status' => 1, 'active' => true],
-            ['name' => 'b', 'status' => 2, 'active' => true],
-            ['name' => 'c', 'status' => 1, 'active' => false],
+            ['name' => 'a', 'status' => 1, 'active' => true, 'label' => 'Šárka'],
+            ['name' => 'b', 'status' => 2, 'active' => true, 'label' => 'žluťoučký kůň'],
+            ['name' => 'c', 'status' => 1, 'active' => false, 'label' => null],
         ], new PropertyAccessor());
 
         $dataSource->getTotalCount();

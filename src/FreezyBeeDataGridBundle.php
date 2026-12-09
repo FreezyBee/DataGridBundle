@@ -7,7 +7,7 @@ namespace FreezyBee\DataGridBundle;
 use FreezyBee\DataGridBundle\Controller\DataGridDataController;
 use FreezyBee\DataGridBundle\Controller\DataGridExportController;
 use FreezyBee\DataGridBundle\DependencyInjection\Compiler\GridTypePass;
-use FreezyBee\DataGridBundle\Doctrine\Func\TextCast;
+use FreezyBee\DataGridBundle\Doctrine\Func\TextSearch;
 use FreezyBee\DataGridBundle\Export\ChainExporter;
 use FreezyBee\DataGridBundle\Export\DataGridExporterInterface;
 use FreezyBee\DataGridBundle\Twig\DataGridExtension;
@@ -38,7 +38,7 @@ final class FreezyBeeDataGridBundle extends AbstractBundle
                 'orm' => [
                     'dql' => [
                         'string_functions' => [
-                            TextCast::NAME => TextCast::class,
+                            TextSearch::NAME => TextSearch::class,
                         ],
                     ],
                 ],

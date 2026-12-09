@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace FreezyBee\DataGridBundle\Tests\DataSource;
 
+use Doctrine\DBAL\Driver;
+use Doctrine\DBAL\Driver\PDO\MySQL\Driver as MySqlDriver;
+use Doctrine\DBAL\Driver\PDO\PgSQL\Driver as PgSqlDriver;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use FreezyBee\DataGridBundle\Column\TextColumn;
 use FreezyBee\DataGridBundle\DataSource\DoctrineDataSource;
 use FreezyBee\DataGridBundle\Tests\App\Entity\Item;
 use FreezyBee\DataGridBundle\Tests\App\Entity\Stock;
+use FreezyBee\DataGridBundle\Tests\App\OfflineConnection;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -48,6 +54,37 @@ class DoctrineDataSourceTest extends KernelTestCase
         self::assertSame([4], $this->getIds(static fn (DoctrineDataSource $s) => $s->applyFilter($column, 'a_b')));
         self::assertSame([1, 3], $this->getIds(static fn (DoctrineDataSource $s) => $s->applyFilter($column, '50')));
         self::assertSame([], $this->getIds(static fn (DoctrineDataSource $s) => $s->applyFilter($column, '!')));
+    }
+
+    public function testTextFilterIgnoresCase(): void
+    {
+        $column = new TextColumn('name', 'Name')->setFilterable();
+
+        self::assertSame([2], $this->getIds(static fn (DoctrineDataSource $s) => $s->applyFilter($column, 'AXB')));
+        self::assertSame([3], $this->getIds(static fn (DoctrineDataSource $s) => $s->applyFilter($column, '50% OFF')));
+    }
+
+    /**
+     * @param class-string<Driver> $driver
+     */
+    #[TestWith([PgSqlDriver::class, 'LOWER(UNACCENT(CAST(i0_.name AS text))) LIKE LOWER(UNACCENT(CAST(? AS text)))'])]
+    #[TestWith([MySqlDriver::class, 'LOWER(CAST(i0_.name AS CHAR)) LIKE LOWER(CAST(? AS CHAR))'])]
+    public function testTextFilterSql(string $driver, string $expected): void
+    {
+        // no database server is needed: the platform is resolved from the given server version
+        $connection = DriverManager::getConnection([
+            'driverClass' => $driver,
+            'serverVersion' => '16.0',
+            'wrapperClass' => OfflineConnection::class,
+        ]);
+        $entityManager = new EntityManager($connection, $this->entityManager->getConfiguration());
+
+        $qb = $entityManager->createQueryBuilder()->select('i')->from(Item::class, 'i');
+        new DoctrineDataSource($qb)->applyFilter(new TextColumn('name', 'Name')->setFilterable(), 'Šárka');
+
+        $sql = $qb->getQuery()->getSQL();
+        self::assertIsString($sql);
+        self::assertStringContainsString("WHERE $expected ESCAPE '!'", $sql);
     }
 
     public function testTextFilterOnNumberColumn(): void

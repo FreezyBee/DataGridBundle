@@ -15,6 +15,7 @@ use FreezyBee\DataGridBundle\Utils\StringParserHelper;
 use Symfony\Component\PropertyAccess\Exception\UnexpectedTypeException;
 use Stringable;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
+use Symfony\Component\String\UnicodeString;
 
 /**
  * @author Jakub Janata <jakubjanata@gmail.com>
@@ -143,11 +144,13 @@ class ArrayDataSource implements DataSourceInterface
         }
 
         $propertyPath = $column->getContentColumnName();
-        $value = mb_strtolower($value);
+
+        // case and accent insensitive, the same as the text filter of DoctrineDataSource
+        $value = self::normalize((string) $value);
 
         $this->data = array_filter($this->data, function ($item) use ($propertyPath, $value): bool {
-            $existsValue = (string) $this->accessValue($item, $propertyPath);
-            return mb_stripos($existsValue, $value) !== false;
+            $existsValue = self::normalize((string) $this->accessValue($item, $propertyPath));
+            return str_contains($existsValue, $value);
         });
     }
 
@@ -173,6 +176,11 @@ class ArrayDataSource implements DataSourceInterface
     public function getData(): array
     {
         return $this->data;
+    }
+
+    private static function normalize(string $value): string
+    {
+        return new UnicodeString($value)->ascii()->lower()->toString();
     }
 
     /**

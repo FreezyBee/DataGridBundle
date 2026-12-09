@@ -29,6 +29,7 @@
     "symfony/event-dispatcher": "^8.0",
     "symfony/property-access": "^8.0",
     "symfony/serializer": "^8.0",
+    "symfony/string": "^8.0",
     "symfony/translation": "^8.0",
     "symfony/yaml": "^8.0",
     "twig/twig": "^3.0"

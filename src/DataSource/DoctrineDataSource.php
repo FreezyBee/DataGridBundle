@@ -7,7 +7,7 @@ namespace FreezyBee\DataGridBundle\DataSource;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use FreezyBee\DataGridBundle\Column\Column;
-use FreezyBee\DataGridBundle\Doctrine\Func\TextCast;
+use FreezyBee\DataGridBundle\Doctrine\Func\TextSearch;
 use FreezyBee\DataGridBundle\Filter\DateRangeFilter;
 use FreezyBee\DataGridBundle\Filter\NumberRangeFilter;
 use FreezyBee\DataGridBundle\Filter\SelectEntityFilter;
@@ -132,10 +132,12 @@ class DoctrineDataSource implements DataSourceInterface
                     ->setParameter($toParam, $to);
             }
         } else {
+            // case and accent insensitive, the same normalization is applied to the column and to the value
+            $search = TextSearch::NAME;
             $whereQuery = [];
             foreach ($column->getFilterColumnNames() as $filterColumnName) {
                 $columnPath = $this->resolveColumnPath($filterColumnName);
-                $whereQuery[] = TextCast::NAME . "($columnPath) LIKE ?$this->paramCounter ESCAPE '!'";
+                $whereQuery[] = "$search($columnPath) LIKE $search(?$this->paramCounter) ESCAPE '!'";
             }
 
             $this->queryBuilder

@@ -14,6 +14,9 @@ The grid needs no JavaScript library – the bundle ships a small dependency-fre
 grid template includes by itself. The markup uses [Bootstrap](https://getbootstrap.com) classes.
 
 - [flatpickr](https://flatpickr.js.org) (optional, used only by the date range filter)
+- PostgreSQL: the [unaccent](https://www.postgresql.org/docs/current/unaccent.html) extension
+  (`CREATE EXTENSION IF NOT EXISTS unaccent`). The text filter ignores case and accents, on MySQL and
+  MariaDB accents are handled by the default collations.
 
 
 Installation
@@ -115,7 +118,7 @@ The rendered grid loads its data from the bundle's endpoints. You can call them 
 
 ```
 # data
-GET /datagrid/data/{name}?f[0][name]=name&f[0][value]=john&s[name]=createdAt&s[dir]=desc&page=0&perPage=10
+GET /datagrid/{name}?f[0][name]=name&f[0][value]=john&s[name]=createdAt&s[dir]=desc&page=0&perPage=10
 {
     "result": [
         {"name": "John", "createdAt": "13.10.2026 14:30", "_actions": "<a href='/user/1'>Detail</a>"}
@@ -125,7 +128,7 @@ GET /datagrid/data/{name}?f[0][name]=name&f[0][value]=john&s[name]=createdAt&s[d
 }
 
 # export (the same f and s parameters, without paging)
-GET /datagrid/export/{name}.{format}?f[0][name]=name&f[0][value]=john&s[name]=createdAt&s[dir]=desc
+GET /datagrid/{name}.{format}?f[0][name]=name&f[0][value]=john&s[name]=createdAt&s[dir]=desc
 ```
 
 | Parameter                      | Description                                                                      |
@@ -158,9 +161,9 @@ Upgrade from DataTables based versions
 - Remove jQuery and DataTables assets from your layout (unless you use them elsewhere).
 - The grid script is no longer inline, run `assets:install` (see Installation). The bundle now
   requires `symfony/asset`.
-- Routes were renamed: `datagrid_ajax` (`/datagrid/ajax/{name}`) is now `datagrid_data`
-  (`/datagrid/data/{name}`) and uses the query format described above. `datagrid_export` keeps
-  its path, but takes the new `f` and `s` parameters.
+- Routes changed: `datagrid_ajax` (`/datagrid/ajax/{name}`) is now `datagrid_data`
+  (`/datagrid/{name}`) and `datagrid_export` moved from `/datagrid/export/{name}.{format}` to
+  `/datagrid/{name}.{format}`. Both use the query format described above.
 - `DataGrid::ajax()` was replaced by `DataGrid::getResult(DataGridRequest)`, `DataGrid::export()`
   takes a `DataGridRequest` instead of the HTTP request.
 - The `datagrid_filter()` Twig function and the filter templates no longer get the column `index`,
@@ -174,6 +177,8 @@ Upgrade from DataTables based versions
 - `DoctrineDataSource` adds the primary key (`setPrimaryKey()`, `id` by default) as the last
   `ORDER BY`, so paging is stable.
 - `%` and `_` in a text filter are plain characters, no longer wildcards.
+- The text filter ignores case and accents. On PostgreSQL it needs the `unaccent` extension
+  (see Requirements). The DQL function `DATAGRID_TEXT` was replaced by `DATAGRID_TEXT_SEARCH`.
 - Only rendered columns can be filtered and sorted (columns with `setAllowRender(false)` cannot).
 - Column names must be unique within a grid and `_actions` is reserved, because rows are keyed
   by column name.
