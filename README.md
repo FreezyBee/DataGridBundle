@@ -155,6 +155,105 @@ The flatpickr locale follows the request locale, load the matching flatpickr `l1
 translate the date picker.
 
 
+Data API (MCP)
+--------------
+
+Every grid can also be read as data, e.g. by the tools of an MCP server. The bundle does not contain
+an MCP server and depends on no MCP library, it provides the two things such a server needs:
+
+- `FreezyBee\DataGridBundle\Api\DataGridApi` – names of the grids, the schema of a grid and its
+  rows as plain values,
+- `FreezyBee\DataGridBundle\Api\DataGridTools` – two ready-made read-only tools over it, each with
+  a `name`, `description`, `inputSchema` (JSON Schema as an array) and `call(array $arguments): array`:
+  - `grid_schema` – columns of a grid, the filter of each column (type, how to write the value, the
+    options of select filters), the default sort and the page size limits,
+  - `grid_data` – one page of rows (`result`, `count`, `totalCount`), arguments `name`, `f`, `s`,
+    `page`, `perPage` (the same as the HTTP API) and `columns` to return only some columns, in the given order.
+
+Wrap the tools by the tool class of your server:
+
+```php
+final readonly class GridDataTool implements McpTool
+{
+    public function __construct(private DataGridTools $tools)
+    {
+    }
+
+    public function getName(): string
+    {
+        return $this->tools->data()->name;
+    }
+
+    public function getDescription(): string
+    {
+        return $this->tools->data()->description;
+    }
+
+    public function getInputSchema(): array
+    {
+        return $this->tools->data()->inputSchema;
+    }
+
+    public function call(array $arguments): array
+    {
+        try {
+            return $this->tools->data()->call($arguments);
+        } catch (InvalidDataGridRequestException $e) {
+            // the message is written for the model: it says what is wrong and lists the valid values
+            throw new McpToolException($e->getMessage(), previous: $e);
+        }
+    }
+}
+```
+
+The result of a tool is a plain array. When your server encodes it to JSON, use
+`JSON_PRESERVE_ZERO_FRACTION`, otherwise the float `10.0` is sent as the integer `10`.
+
+Unlike the HTTP API, the data API is strict: an unknown parameter or filter, a value which is not
+an option of a select filter, a malformed range, a column which is not sortable or a `perPage` out
+of limits is an `InvalidDataGridRequestException`, not a silently ignored parameter.
+
+**Values.** The data API returns only the columns you map. A rendered cell is HTML for people and
+may hide or shorten a value, so nothing is read from it or guessed from the item:
+
+```php
+$builder->addText('name', 'Name')
+    ->map(static fn (User $user) => $user->getName());
+
+$builder->addText('price', 'Price')
+    ->setCustomTemplate('grid/price.html.twig')
+    ->map(static fn (Order $order) => $order->getPrice()->getAmount());
+```
+
+The callback returns a JSON value: numbers and booleans keep their type, dates become ISO 8601,
+backed enums their value. A column without `map()` is still listed in the schema (with
+`value: false`) and can be filtered and sorted by, it is just not a part of the rows.
+Reading a grid with no mapped column is an error, which says so. A column with
+`setAllowRender(false)` is hidden from the data API as well, even when it is mapped: it is not in
+the schema, in the rows, and it cannot be filtered or sorted by.
+
+The schema lists the options of select filters. Options of an entity filter are not listed, there
+may be too many of them: its type is `reference` and the filter takes an id, which is checked to
+exist. The schema says what the id refers to – the short name of the entity class by default, or
+what you set, typically the name of the grid which lists those entities:
+
+```php
+$builder->addText('customer', 'Customer')
+    ->setSelectEntityFilter(Customer::class, 'name', reference: 'customer-grid');
+```
+
+**Which grids.** All registered grids are exposed. Describe a grid for the callers, or hide it:
+
+```php
+#[AsDataGridType('user-grid', description: 'Users of the application with their roles.')]
+#[AsDataGridType('audit-grid', expose: false)]
+```
+
+**Access control.** The data API does not check who is asking. A grid which narrows its data by
+the signed-in user inside `buildGrid()` keeps doing so, but access to a grid as a whole is up to
+your server (expose the tools only to the roles which may see every exposed grid, or hide the grid).
+
+
 Upgrade from DataTables based versions
 --------------------------------------
 
@@ -164,8 +263,15 @@ Upgrade from DataTables based versions
 - Routes changed: `datagrid_ajax` (`/datagrid/ajax/{name}`) is now `datagrid_data`
   (`/datagrid/{name}`) and `datagrid_export` moved from `/datagrid/export/{name}.{format}` to
   `/datagrid/{name}.{format}`. Both use the query format described above.
-- `DataGrid::ajax()` was replaced by `DataGrid::getResult(DataGridRequest)`, `DataGrid::export()`
-  takes a `DataGridRequest` instead of the HTTP request.
+- `DataGrid` no longer renders anything and does not depend on Twig: `DataGrid::ajax()`,
+  `DataGrid::export()` and `DataGrid::render()` moved to the `DataGridRenderer` service
+  (`getResult($grid, $request)`, `export($grid, $request, $format)`, `render($grid)`).
+  `{{ datagrid(grid) }}` works as before.
+- `DataGrid` and `DataGridExtension` have different constructor arguments (they are created by
+  the bundle, it matters only when you create them yourself).
+- `DataGridConfig` is `final readonly`, `getCustomExportCallback()` returns a `Closure`.
+- The `options` variable of `filter/select.html.twig` is a list of `{value, label}` (it was a
+  `label => value` map), so two options may have the same label.
 - The `datagrid_filter()` Twig function and the filter templates no longer get the column `index`,
   filter inputs are identified by their `name` attribute.
 - DataTables specific translation keys were removed (`grid.search`, `grid.processing`,
@@ -177,6 +283,8 @@ Upgrade from DataTables based versions
 - `DoctrineDataSource` adds the primary key (`setPrimaryKey()`, `id` by default) as the last
   `ORDER BY`, so paging is stable.
 - `%` and `_` in a text filter are plain characters, no longer wildcards.
+- The export endpoint returns `404` for a format which the grid does not list in
+  `setAllowExport()`. It used to export any format an exporter supports.
 - The text filter ignores case and accents. On PostgreSQL it needs the `unaccent` extension
   (see Requirements). The DQL function `DATAGRID_TEXT` was replaced by `DATAGRID_TEXT_SEARCH`.
 - Only rendered columns can be filtered and sorted (columns with `setAllowRender(false)` cannot).

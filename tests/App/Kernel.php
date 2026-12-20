@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace FreezyBee\DataGridBundle\Tests\App;
 
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
+use FreezyBee\DataGridBundle\Api\DataGridApi;
+use FreezyBee\DataGridBundle\Api\DataGridTools;
+use FreezyBee\DataGridBundle\DataGridRenderer;
 use FreezyBee\DataGridBundle\FreezyBeeDataGridBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
@@ -60,7 +63,25 @@ class Kernel extends \Symfony\Component\HttpKernel\Kernel
         $services->set(BeeGridType::class)
             ->autoconfigure();
 
+        $gridTypes = [
+            ItemGridType::class,
+            StockGridType::class,
+            SecretGridType::class,
+            UnmappedGridType::class,
+            CustomFilterGridType::class,
+        ];
+        foreach ($gridTypes as $gridType) {
+            $services->set($gridType)
+                ->autoconfigure()
+                ->autowire();
+        }
+
         $services->alias(ContainerInterface::class, 'test.service_container');
+
+        // services of the bundle used only by tests would be removed from the container
+        $services->alias('test.' . DataGridApi::class, DataGridApi::class)->public();
+        $services->alias('test.' . DataGridTools::class, DataGridTools::class)->public();
+        $services->alias('test.' . DataGridRenderer::class, DataGridRenderer::class)->public();
 
         $container->extension('framework', [
             'secret' => 'x',

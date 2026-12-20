@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace FreezyBee\DataGridBundle\Column;
 
+use Closure;
 use FreezyBee\DataGridBundle\Filter\DateRangeFilter;
 use FreezyBee\DataGridBundle\Filter\Filter;
 use FreezyBee\DataGridBundle\Filter\NumberRangeFilter;
 use FreezyBee\DataGridBundle\Filter\SelectBooleanFilter;
 use FreezyBee\DataGridBundle\Filter\SelectEntityFilter;
 use FreezyBee\DataGridBundle\Filter\SelectFilter;
+use LogicException;
 use Twig\Environment;
 
 /**
@@ -58,6 +60,8 @@ abstract class Column
      * callable(mixed $value, array $params)
      */
     protected $customRendererCallback;
+
+    protected ?Closure $contentCallback = null;
 
     /**
      * @var callable|null
@@ -172,17 +176,20 @@ abstract class Column
 
     /**
      * @param class-string $entityClassName
-     * @param string|callable $labelOrCallback
-     * @param callable|null $filterCallback
-     * @return Column
+     * @param string|callable $labelOrCallback name of the label property, or a callback (entity) => label
+     * @param callable|null $filterCallback (QueryBuilder) => void, narrows the offered entities
+     * @param string|null $reference what the value of the filter is the id of, for the callers of the data API:
+     *                               e.g. the name of the grid, which lists those entities. The short name of
+     *                               the entity class by default.
      */
     public function setSelectEntityFilter(
         string $entityClassName,
-        $labelOrCallback,
-        ?callable $filterCallback = null
+        string|callable $labelOrCallback,
+        ?callable $filterCallback = null,
+        ?string $reference = null,
     ): self {
         $this->filterColumnNames = [$this->name];
-        $this->filter = new SelectEntityFilter($entityClassName, $labelOrCallback, $filterCallback);
+        $this->filter = new SelectEntityFilter($entityClassName, $labelOrCallback, $filterCallback, $reference);
         return $this->setFilterable();
     }
 
@@ -295,6 +302,37 @@ abstract class Column
     {
         $this->customRendererCallback = $customRendererCallback;
         return $this;
+    }
+
+    /**
+     * Value of the column in the data API (DataGrid::getData()). Only mapped columns are returned by it:
+     * the rendered cell is HTML for people, the data API never guesses a value from it or from the item.
+     *
+     * The callback should return a JSON value: scalar, null, array, date time, backed enum or Stringable.
+     *
+     * @param (Closure(mixed $item): mixed)|null $fn
+     */
+    public function map(?Closure $fn): self
+    {
+        $this->contentCallback = $fn;
+        return $this;
+    }
+
+    public function isMapped(): bool
+    {
+        return $this->contentCallback !== null;
+    }
+
+    /**
+     * Value of a mapped column (see map())
+     */
+    public function getContent(mixed $item): mixed
+    {
+        if ($this->contentCallback === null) {
+            throw new LogicException("Column '$this->name' has no value for the data API, call map() on it.");
+        }
+
+        return ($this->contentCallback)($item);
     }
 
     /**

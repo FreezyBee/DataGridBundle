@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace FreezyBee\DataGridBundle;
 
+use FreezyBee\DataGridBundle\Api\DataGridApi;
+use FreezyBee\DataGridBundle\Api\DataGridTools;
 use FreezyBee\DataGridBundle\Controller\DataGridDataController;
 use FreezyBee\DataGridBundle\Controller\DataGridExportController;
 use FreezyBee\DataGridBundle\DependencyInjection\Compiler\GridTypePass;
 use FreezyBee\DataGridBundle\Doctrine\Func\TextSearch;
 use FreezyBee\DataGridBundle\Export\ChainExporter;
 use FreezyBee\DataGridBundle\Export\DataGridExporterInterface;
+use FreezyBee\DataGridBundle\Filter\FilterOptionsProvider;
 use FreezyBee\DataGridBundle\Twig\DataGridExtension;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -58,9 +61,17 @@ final class FreezyBeeDataGridBundle extends AbstractBundle
 
         $services->set(DataGridFactory::class);
 
+        $services->set(DataGridRenderer::class);
+
         $services->load('FreezyBee\\DataGridBundle\\Export\\', __DIR__ . '/Export/*');
 
         $services->set(DataGridExtension::class);
+
+        $services->set(FilterOptionsProvider::class);
+
+        $services->set(DataGridApi::class);
+
+        $services->set(DataGridTools::class);
 
         $services->set(DataGridDataController::class)
             ->public();

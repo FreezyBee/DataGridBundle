@@ -42,8 +42,7 @@ class DataGridBuilder
     /** @var int */
     private $defaultPerPage = 10;
 
-    /** @var int */
-    private $maxPerPage = 100;
+    private int $maxPerPage = 100;
 
     /** @var array<string, string> - name => label */
     private $allowExport = [];
@@ -193,7 +192,7 @@ class DataGridBuilder
             $this->dataSource,
             $this->columns,
             $this->actionColumn,
-            $this->customExportCallback,
+            $this->customExportCallback === null ? null : ($this->customExportCallback)(...),
             $this->defaultSortColumnName,
             $this->defaultSortColumnDirection,
             max($this->defaultPerPage, 1),

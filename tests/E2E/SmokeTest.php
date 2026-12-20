@@ -177,6 +177,17 @@ class SmokeTest extends WebTestCase
         self::assertStringContainsString($expected, $response->getContent() ?: '');
     }
 
+    public function testExportInNotAllowedFormat(): void
+    {
+        // the grid allows only csv; item-grid allows no export at all
+        $client = self::createClient();
+        $client->request('GET', '/datagrid/' . BeeGridType::NAME . '.xlsx');
+        self::assertResponseStatusCodeSame(404);
+
+        $client->request('GET', '/datagrid/unmapped-grid.csv');
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testExportWithSortAndFilter(): void
     {
         $client = self::createClient();

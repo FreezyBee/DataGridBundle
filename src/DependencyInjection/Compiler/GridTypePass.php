@@ -24,6 +24,7 @@ final class GridTypePass implements CompilerPassInterface
     public function process(ContainerBuilder $container): void
     {
         $referencesByName = [];
+        $metadata = [];
 
         foreach (array_keys($container->findTaggedServiceIds('datagrid.type')) as $id) {
             $definition = $container->getDefinition($id)->setAutowired(true);
@@ -40,10 +41,17 @@ final class GridTypePass implements CompilerPassInterface
             }
 
             $referencesByName[$name] = new Reference($id);
+
+            $attribute = DataGridTypeNameResolver::resolveAttribute($definition->getClass() ?? $id);
+            $metadata[$name] = [
+                'description' => $attribute?->description,
+                'expose' => $attribute === null || $attribute->expose,
+            ];
         }
 
         $container->getDefinition(DataGridFactory::class)
-            ->setArgument('$typeLocator', ServiceLocatorTagPass::register($container, $referencesByName));
+            ->setArgument('$typeLocator', ServiceLocatorTagPass::register($container, $referencesByName))
+            ->setArgument('$metadata', $metadata);
 
         $exporters = [];
         foreach ($container->findTaggedServiceIds('datagrid.exporter') as $id => $tag) {

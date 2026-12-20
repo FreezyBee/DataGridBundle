@@ -1,6 +1,6 @@
 <select class="custom-select form-control" name="{{ name }}">
     <option value="">{{ 'filter.select.all'|trans([], 'datagrid') }}</option>
-    {% for label,value in options %}
-        <option value="{{ value }}">{{ label|trans }}</option>
+    {% for option in options %}
+        <option value="{{ option.value }}">{{ option.label|trans }}</option>
     {% endfor %}
 </select>

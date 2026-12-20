@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FreezyBee\DataGridBundle\Http;
 
+use FreezyBee\DataGridBundle\Exception\InvalidDataGridRequestException;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
  * Query format: ?f[0][name]=a&f[0][value]=foo&s[name]=a&s[dir]=asc&page=0&perPage=10
@@ -26,13 +26,22 @@ final readonly class DataGridRequest
 
     public static function fromRequest(Request $request): self
     {
-        $query = $request->query->all();
+        return self::fromArray($request->query->all());
+    }
 
+    /**
+     * The same structure as the query string, e.g. the arguments of an MCP tool
+     *
+     * @param array<array-key, mixed> $data
+     * @throws InvalidDataGridRequestException
+     */
+    public static function fromArray(array $data): self
+    {
         return new self(
-            self::parseFilters($query['f'] ?? []),
-            self::parseSort($query['s'] ?? null),
-            self::parseInt($query['page'] ?? null, 'page'),
-            self::parseInt($query['perPage'] ?? null, 'perPage'),
+            self::parseFilters($data['f'] ?? []),
+            self::parseSort($data['s'] ?? null),
+            self::parseInt($data['page'] ?? null, 'page'),
+            self::parseInt($data['perPage'] ?? null, 'perPage'),
         );
     }
 
@@ -42,16 +51,22 @@ final readonly class DataGridRequest
     private static function parseFilters(mixed $filters): array
     {
         if (!is_array($filters)) {
-            throw new BadRequestHttpException('Query parameter "f" must be an array');
+            throw new InvalidDataGridRequestException('Parameter "f" must be an array');
         }
 
         $result = [];
         foreach ($filters as $filter) {
             $name = is_array($filter) ? $filter['name'] ?? null : null;
             $value = is_array($filter) ? $filter['value'] ?? '' : null;
+            // JSON callers send typed values: a boolean filter takes 1 and 0
+            $value = match (true) {
+                is_bool($value) => $value ? '1' : '0',
+                is_int($value), is_float($value) => (string) $value,
+                default => $value,
+            };
 
             if (!is_string($name) || !is_string($value)) {
-                throw new BadRequestHttpException('Query parameter "f" must be a list of {name, value} strings');
+                throw new InvalidDataGridRequestException('Parameter "f" must be a list of {name, value} strings');
             }
 
             $result[] = new FilterRequest($name, $value);
@@ -71,7 +86,7 @@ final readonly class DataGridRequest
         $dir = is_string($dir) ? DataGridSortDir::tryFrom($dir) : null;
 
         if (!is_string($name) || $dir === null) {
-            throw new BadRequestHttpException('Query parameter "s" must be {name: string, dir: "asc"|"desc"}');
+            throw new InvalidDataGridRequestException('Parameter "s" must be {name: string, dir: "asc"|"desc"}');
         }
 
         return new DataGridSort($name, $dir);
@@ -83,9 +98,9 @@ final readonly class DataGridRequest
             return null;
         }
 
-        $int = is_string($value) ? filter_var($value, FILTER_VALIDATE_INT) : false;
+        $int = is_string($value) || is_int($value) ? filter_var($value, FILTER_VALIDATE_INT) : false;
         if ($int === false || $int < 0) {
-            throw new BadRequestHttpException("Query parameter \"$name\" must be a non-negative integer");
+            throw new InvalidDataGridRequestException("Parameter \"$name\" must be a non-negative integer");
         }
 
         return $int;

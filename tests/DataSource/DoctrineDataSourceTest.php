@@ -9,43 +9,16 @@ use Doctrine\DBAL\Driver\PDO\MySQL\Driver as MySqlDriver;
 use Doctrine\DBAL\Driver\PDO\PgSQL\Driver as PgSqlDriver;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use FreezyBee\DataGridBundle\Column\TextColumn;
 use FreezyBee\DataGridBundle\DataSource\DoctrineDataSource;
 use FreezyBee\DataGridBundle\Tests\App\Entity\Item;
 use FreezyBee\DataGridBundle\Tests\App\Entity\Stock;
 use FreezyBee\DataGridBundle\Tests\App\OfflineConnection;
+use FreezyBee\DataGridBundle\Tests\DatabaseTestCase;
 use PHPUnit\Framework\Attributes\TestWith;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
-class DoctrineDataSourceTest extends KernelTestCase
+class DoctrineDataSourceTest extends DatabaseTestCase
 {
-    private EntityManagerInterface $entityManager;
-
-    protected function setUp(): void
-    {
-        $entityManager = self::getContainer()->get('doctrine.orm.entity_manager');
-        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
-        $this->entityManager = $entityManager;
-
-        new SchemaTool($entityManager)->createSchema($entityManager->getMetadataFactory()->getAllMetadata());
-
-        // ids are inserted out of order, so the database does not return them sorted by accident
-        $items = [
-            new Item(3, '50% off', 5, 'new'),
-            new Item(1, '500 pieces', 10, 'new'),
-            new Item(4, 'a_b', 15, 'old'),
-            new Item(2, 'axb', 20, 'new'),
-        ];
-        foreach ($items as $index => $item) {
-            $entityManager->persist($item);
-            $entityManager->persist(new Stock($item, $index === 1 ? 3 : 7));
-        }
-        $entityManager->flush();
-        $entityManager->clear();
-    }
-
     public function testTextFilterEscapesWildcards(): void
     {
         $column = new TextColumn('name', 'Name')->setFilterable();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FreezyBee\DataGridBundle\Controller;
 
 use FreezyBee\DataGridBundle\DataGridFactory;
+use FreezyBee\DataGridBundle\DataGridRenderer;
 use FreezyBee\DataGridBundle\Http\DataGridRequest;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,7 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class DataGridExportController
 {
     public function __construct(
-        private DataGridFactory $dataGridFactory
+        private DataGridFactory $dataGridFactory,
+        private DataGridRenderer $renderer,
     ) {
     }
 
@@ -27,6 +29,8 @@ final readonly class DataGridExportController
      */
     public function __invoke(string $name, string $format, Request $request): Response
     {
-        return $this->dataGridFactory->create($name)->export(DataGridRequest::fromRequest($request), $format);
+        $grid = $this->dataGridFactory->create($name);
+
+        return $this->renderer->export($grid, DataGridRequest::fromRequest($request), $format);
     }
 }

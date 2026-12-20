@@ -23,8 +23,7 @@ final class DataGridTypeNameResolver
             throw new InvalidArgumentException(sprintf('Data grid type class "%s" does not exist.', $className));
         }
 
-        $attribute = (new ReflectionClass($className))->getAttributes(AsDataGridType::class)[0] ?? null;
-        $name = $attribute?->newInstance()->name;
+        $name = self::resolveAttribute($className)?->name;
 
         if ($name === null) {
             return self::defaultName($className);
@@ -39,6 +38,17 @@ final class DataGridTypeNameResolver
         }
 
         return $name;
+    }
+
+    public static function resolveAttribute(string $className): ?AsDataGridType
+    {
+        if (!class_exists($className)) {
+            throw new InvalidArgumentException(sprintf('Data grid type class "%s" does not exist.', $className));
+        }
+
+        $attributes = new ReflectionClass($className)->getAttributes(AsDataGridType::class);
+
+        return ($attributes[0] ?? null)?->newInstance();
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FreezyBee\DataGridBundle;
 
+use Closure;
 use FreezyBee\DataGridBundle\Column\ActionColumn;
 use FreezyBee\DataGridBundle\Column\Column;
 use FreezyBee\DataGridBundle\DataSource\DataSourceInterface;
@@ -11,74 +12,25 @@ use FreezyBee\DataGridBundle\DataSource\DataSourceInterface;
 /**
  * @author Jakub Janata <jakubjanata@gmail.com>
  */
-class DataGridConfig
+final readonly class DataGridConfig
 {
-    /** @var DataSourceInterface */
-    private $dataSource;
-
-    /** @var Column[] */
-    private $columns;
-
-    /** @var ActionColumn */
-    private $actionColumn;
-
     /**
-     * @var callable|null
-     * callable(mixed $item)
-     */
-    private $customExportCallback;
-
-    /** @var string|null */
-    private $defaultSortColumnName;
-
-    /** @var string|null */
-    private $defaultSortColumnDirection;
-
-    /** @var int */
-    private $defaultPerPage;
-
-    /** @var int */
-    private $maxPerPage;
-
-    /** @var array<string, string> */
-    private $allowExport;
-
-    /**
-     * @param DataSourceInterface $dataSource
      * @param Column[] $columns
-     * @param ActionColumn $actionColumn
-     * @param callable|null $customExportCallback
-     * @param string|null $defaultSortColumnName
-     * @param string|null $defaultSortColumnDirection
-     * @param int $defaultPerPage
-     * @param int $maxPerPage
-     * @param array<string, string> $allowExport
+     * @param array<string, string> $allowExport format => label
      */
     public function __construct(
-        DataSourceInterface $dataSource,
-        array $columns,
-        ActionColumn $actionColumn,
-        ?callable $customExportCallback,
-        ?string $defaultSortColumnName,
-        ?string $defaultSortColumnDirection,
-        int $defaultPerPage,
-        int $maxPerPage,
-        array $allowExport
+        private DataSourceInterface $dataSource,
+        private array $columns,
+        private ActionColumn $actionColumn,
+        private ?Closure $customExportCallback,
+        private ?string $defaultSortColumnName,
+        private ?string $defaultSortColumnDirection,
+        private int $defaultPerPage,
+        private int $maxPerPage,
+        private array $allowExport,
     ) {
-        $this->dataSource = $dataSource;
-        $this->columns = $columns;
-        $this->actionColumn = $actionColumn;
-        $this->customExportCallback = $customExportCallback;
-        $this->defaultSortColumnName = $defaultSortColumnName;
-        $this->defaultSortColumnDirection = $defaultSortColumnDirection;
-        $this->defaultPerPage = $defaultPerPage;
-        $this->maxPerPage = $maxPerPage;
-        $this->allowExport = $allowExport;
     }
 
-    /**
-     * @return DataSourceInterface
-     */
     public function getDataSource(): DataSourceInterface
     {
         return $this->dataSource;
@@ -97,46 +49,29 @@ class DataGridConfig
      */
     public function getRenderedColumns(): array
     {
-        return array_filter($this->columns, static function (Column $column) {
-            return $column->isAllowRender();
-        });
+        return array_filter($this->columns, static fn (Column $column) => $column->isAllowRender());
     }
 
-    /**
-     * @return ActionColumn
-     */
     public function getActionColumn(): ActionColumn
     {
         return $this->actionColumn;
     }
 
-    /**
-     * @return callable|null
-     */
-    public function getCustomExportCallback(): ?callable
+    public function getCustomExportCallback(): ?Closure
     {
         return $this->customExportCallback;
     }
 
-    /**
-     * @return string|null
-     */
     public function getDefaultSortColumnName(): ?string
     {
         return $this->defaultSortColumnName;
     }
 
-    /**
-     * @return string|null
-     */
     public function getDefaultSortColumnDirection(): ?string
     {
         return $this->defaultSortColumnDirection;
     }
 
-    /**
-     * @return int
-     */
     public function getDefaultPerPage(): int
     {
         return $this->defaultPerPage;

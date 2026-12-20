@@ -38,16 +38,19 @@ class BeeGridType implements DataGridTypeInterface
         $builder->setDataSource($dataSource);
 
         $builder->addText('a', 'A')
+            ->map(static fn (array $row) => $row['a'])
             ->setFilterable()
             ->setSortable()
             ->setAllowExport(['csv']);
 
         $builder->addDateTime('b', 'B', 'j.n.Y')
+            ->map(static fn (array $row) => $row['b'])
             ->setDateRangeFilter()
             ->setSortable()
             ->setAllowExport(['csv']);
 
         $builder->addText('c', 'C')
+            ->map(static fn (array $row) => $row['c'])
             ->setNumberRangeFilter()
             ->setSortable();
 

@@ -2,5 +2,6 @@
 /var
 /vendor
 /config/reference.php
+/config/schema.json
 /composer.lock
 /.phpunit.result.cache

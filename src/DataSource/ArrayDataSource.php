@@ -185,11 +185,8 @@ class ArrayDataSource implements DataSourceInterface
 
     /**
      * The filter value comes from the query as a string, the data may hold an int, enum, uuid...
-     *
-     * @param mixed $itemValue
-     * @param mixed $value
      */
-    private static function isSame($itemValue, $value): bool
+    private static function isSame(mixed $itemValue, mixed $value): bool
     {
         if ($itemValue instanceof BackedEnum) {
             $itemValue = $itemValue->value;

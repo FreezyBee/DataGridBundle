@@ -7,7 +7,7 @@ namespace FreezyBee\DataGridBundle\Http;
 final readonly class DataGridResponse
 {
     /**
-     * @param array<int, array<string, string|null>> $result rows keyed by column name, cells are rendered HTML
+     * @param array<int, array<string, mixed>> $result rows keyed by column name: rendered HTML cells, or plain values
      * @param int $count filtered count
      */
     public function __construct(
