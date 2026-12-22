@@ -9,6 +9,7 @@ use Doctrine\DBAL\Driver\PDO\MySQL\Driver as MySqlDriver;
 use Doctrine\DBAL\Driver\PDO\PgSQL\Driver as PgSqlDriver;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\NoResultException;
 use FreezyBee\DataGridBundle\Column\TextColumn;
 use FreezyBee\DataGridBundle\DataSource\DoctrineDataSource;
 use FreezyBee\DataGridBundle\Tests\App\Entity\Item;
@@ -44,15 +45,7 @@ class DoctrineDataSourceTest extends DatabaseTestCase
     #[TestWith([MySqlDriver::class, 'LOWER(CAST(i0_.name AS CHAR)) LIKE LOWER(CAST(? AS CHAR))'])]
     public function testTextFilterSql(string $driver, string $expected): void
     {
-        // no database server is needed: the platform is resolved from the given server version
-        $connection = DriverManager::getConnection([
-            'driverClass' => $driver,
-            'serverVersion' => '16.0',
-            'wrapperClass' => OfflineConnection::class,
-        ]);
-        $entityManager = new EntityManager($connection, $this->entityManager->getConfiguration());
-
-        $qb = $entityManager->createQueryBuilder()->select('i')->from(Item::class, 'i');
+        $qb = $this->createOfflineEntityManager($driver)->createQueryBuilder()->select('i')->from(Item::class, 'i');
         new DoctrineDataSource($qb)->applyFilter(new TextColumn('name', 'Name')->setFilterable(), 'Šárka');
 
         $sql = $qb->getQuery()->getSQL();
@@ -74,6 +67,34 @@ class DoctrineDataSourceTest extends DatabaseTestCase
         $ids = $this->getIds(static fn (DoctrineDataSource $s) => $s->applyFilter($column, '10 - 15'));
         self::assertSame([1, 4], $ids);
         self::assertSame([2, 4], $this->getIds(static fn (DoctrineDataSource $s) => $s->applyFilter($column, '15')));
+    }
+
+    /**
+     * PostgreSQL rejects ORDER BY in an aggregate query without GROUP BY (SQLite of the other tests accepts it).
+     * The paginator counts by its own query, which may keep ORDER BY in a subquery.
+     */
+    public function testCountIsNotSorted(): void
+    {
+        $entityManager = $this->createOfflineEntityManager(PgSqlDriver::class);
+        // the query builder of a grid may come sorted
+        $qb = $entityManager->createQueryBuilder()->select('i')->from(Item::class, 'i')->orderBy('i.name');
+        $dataSource = new DoctrineDataSource($qb, false);
+        $dataSource->applySort(new TextColumn('status', 'Status')->setSortable(), 'desc');
+
+        foreach ([$dataSource->getTotalCount(...), $dataSource->getFilteredCount(...)] as $count) {
+            try {
+                $count();
+            } catch (NoResultException) {
+                // the offline connection returns no rows, the query is recorded anyway
+            }
+        }
+
+        $connection = $entityManager->getConnection();
+        self::assertInstanceOf(OfflineConnection::class, $connection);
+        self::assertCount(2, $connection->queries);
+        foreach ($connection->queries as $sql) {
+            self::assertStringNotContainsString('ORDER BY', $sql);
+        }
     }
 
     public function testPrimaryKeyIsTheLastSort(): void
@@ -131,6 +152,23 @@ class DoctrineDataSourceTest extends DatabaseTestCase
             $s->applyLimitAndOffset(3, 0);
         });
         self::assertSame([3, 1, 4], $ids);
+    }
+
+    /**
+     * No database server is needed: the platform is resolved from the given server version, executed queries
+     * are recorded by OfflineConnection
+     *
+     * @param class-string<Driver> $driver
+     */
+    private function createOfflineEntityManager(string $driver): EntityManager
+    {
+        $connection = DriverManager::getConnection([
+            'driverClass' => $driver,
+            'serverVersion' => '16.0',
+            'wrapperClass' => OfflineConnection::class,
+        ]);
+
+        return new EntityManager($connection, $this->entityManager->getConfiguration());
     }
 
     /**

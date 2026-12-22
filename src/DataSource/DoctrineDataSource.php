@@ -61,10 +61,7 @@ class DoctrineDataSource implements DataSourceInterface
      */
     public function getTotalCount(): int
     {
-        return (int) (clone $this->queryBuilder)
-            ->select("COUNT ($this->rootAlias.$this->primaryKey)")
-            ->getQuery()
-            ->getSingleScalarResult();
+        return $this->countRows();
     }
 
     /**
@@ -76,8 +73,7 @@ class DoctrineDataSource implements DataSourceInterface
             return (new Paginator($this->queryBuilder))->count();
         }
 
-        $qb = clone $this->queryBuilder;
-        return (int) $qb->select("COUNT ($this->rootAlias.$this->primaryKey)")->getQuery()->getSingleScalarResult();
+        return $this->countRows();
     }
 
     /**
@@ -188,6 +184,19 @@ class DoctrineDataSource implements DataSourceInterface
         }
 
         return $queryBuilder->addOrderBy($path, 'ASC');
+    }
+
+    /**
+     * Without ORDER BY (the sort of the grid, or one its query builder came with): PostgreSQL rejects it
+     * in an aggregate query without GROUP BY
+     */
+    private function countRows(): int
+    {
+        return (int) (clone $this->queryBuilder)
+            ->select("COUNT ($this->rootAlias.$this->primaryKey)")
+            ->resetDQLPart('orderBy')
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     private static function escapeLike(string $value): string
